@@ -293,6 +293,46 @@ test('integer() can take a min with absolute value less than max and return in r
     t.true(count < 900)
 })
 
+test('integer() returns both odd and even values with the default range', t => {
+    let oddCount = 0
+    _.times(1000, () => {
+        if (Math.abs(chance.integer()) % 2 === 1) {
+            oddCount++
+        }
+    })
+
+    // Note: In very extreme circumstances this test may fail as, by its
+    // nature it's random. But it's a low enough percentage that I'm
+    // willing to accept it.
+    t.true((oddCount > 400) && (oddCount < 600))
+})
+
+test('integer() uses the whole range when it is wider than 32 bits', t => {
+    const min = -Math.pow(2, 39)
+    const max = Math.pow(2, 39) - 1
+    let oddCount = 0
+    _.times(1000, () => {
+        let integer = chance.integer({ min: min, max: max })
+        t.true(Number.isInteger(integer))
+        t.true((integer >= min) && (integer <= max))
+        if (Math.abs(integer) % 2 === 1) {
+            oddCount++
+        }
+    })
+    t.true((oddCount > 400) && (oddCount < 600))
+})
+
+test('integer() still uses a single random() call for small ranges', t => {
+    let calls = 0
+    let chance = new Chance(() => {
+        calls++
+        return 0.5
+    })
+
+    t.is(chance.integer({ min: 0, max: 9 }), 5)
+    t.is(calls, 1)
+})
+
 test('integer() throws an error when min > max', t => {
     const fn = () => chance.integer({ min: 1000, max: 500 })
     t.throws(fn, 'Chance: Min cannot be greater than Max.')
@@ -333,6 +373,16 @@ test('natural() is always positive or zero', t => {
         }
     })
     t.is(positiveCount, 1000)
+})
+
+test('natural() returns both odd and even values with the default range', t => {
+    let oddCount = 0
+    _.times(1000, () => {
+        if (chance.natural() % 2 === 1) {
+            oddCount++
+        }
+    })
+    t.true((oddCount > 400) && (oddCount < 600))
 })
 
 test('natural() can take just a min and obey it', t => {

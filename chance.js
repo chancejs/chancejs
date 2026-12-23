@@ -280,7 +280,23 @@
         options = initOptions(options, {min: MIN_INT, max: MAX_INT});
         testRange(options.min > options.max, "Chance: Min cannot be greater than Max.");
 
-        return Math.floor(this.random() * (options.max - options.min + 1) + options.min);
+        var range = options.max - options.min + 1;
+        if (range <= 4294967296) {
+            return Math.floor(this.random() * range + options.min);
+        }
+
+        // random() only has 32 bits of resolution, so wider ranges need more draws
+        if (range > MAX_INT && options.min < 0 && options.max >= 0) {
+            // More than 2^53 values: pick the negative or the non-negative part first
+            return this.random() * range < -options.min ?
+                this.integer({min: options.min, max: -1}) :
+                this.integer({min: 0, max: options.max});
+        }
+
+        // Combine two draws (26 + 27 bits) into a 53 bit random number
+        var high = Math.floor(this.random() * 67108864);
+        var low = Math.floor(this.random() * 134217728);
+        return Math.floor((high * 134217728 + low) / MAX_INT * range + options.min);
     };
 
     /**
