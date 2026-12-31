@@ -55,6 +55,7 @@
   * [ip](web/ip.md)
   * [ipv6](web/ipv6.md)
   * [klout](web/klout.md)
+  * [mac and mac_address](web/mac.md)
   * [profession](web/profession.md)
   * [tld](web/tld.md)
   * [twitter](web/twitter.md)

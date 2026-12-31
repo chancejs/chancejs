@@ -1625,18 +1625,20 @@
         return this.natural({min: 1, max: 99});
     };
 
+    function macOctets(options) {
+        var bits = options.bits === undefined ? 48 : options.bits;
+        testRange(bits !== 48 && bits !== 64, "Chance: MAC address size must be 48 or 64 bits.");
+        return bits / 8;
+    }
+
     Chance.prototype.mac = function (options) {
-        // Todo: This could also be extended to EUI-64 based MACs
-        // (https://www.iana.org/assignments/ethernet-numbers/ethernet-numbers.xhtml#ethernet-numbers-4)
-        // Todo: This can return some reserved MACs (similar to IP function)
-        // this should probably be updated to account for that rare as it may be
         options = initOptions(options, { delimiter: ':' });
-        return this.pad(this.natural({max: 255}).toString(16),2) + options.delimiter +
-               this.pad(this.natural({max: 255}).toString(16),2) + options.delimiter +
-               this.pad(this.natural({max: 255}).toString(16),2) + options.delimiter +
-               this.pad(this.natural({max: 255}).toString(16),2) + options.delimiter +
-               this.pad(this.natural({max: 255}).toString(16),2) + options.delimiter +
-               this.pad(this.natural({max: 255}).toString(16),2);
+        var count = macOctets(options),
+            octets = [];
+        for (var i = 0; i < count; i++) {
+            octets.push(this.pad(this.natural({max: 255}).toString(16), 2));
+        }
+        return octets.join(options.delimiter);
     };
 
     Chance.prototype.semver = function (options) {
@@ -11106,24 +11108,15 @@ options,
 
     // Mac Address
     Chance.prototype.mac_address = function(options){
-        // typically mac addresses are separated by ":"
-        // however they can also be separated by "-"
-        // the network variant uses a dot every fourth byte
-
         options = initOptions(options);
-        if(!options.separator) {
-            options.separator =  options.networkVersion ? "." : ":";
-        }
+        var octets = macOctets(options),
+            groupSize = options.networkVersion ? 2 : 1,
+            separator = options.separator || (options.networkVersion ? "." : ":");
 
-        var mac_pool="ABCDEF1234567890",
-            mac = "";
-        if(!options.networkVersion) {
-            mac = this.n(this.string, 6, { pool: mac_pool, length:2 }).join(options.separator);
-        } else {
-            mac = this.n(this.string, 3, { pool: mac_pool, length:4 }).join(options.separator);
-        }
-
-        return mac;
+        return this.n(this.string, octets / groupSize, {
+            pool: "ABCDEF1234567890",
+            length: 2 * groupSize
+        }).join(separator);
     };
 
     Chance.prototype.normal = function (options) {
