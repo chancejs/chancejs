@@ -616,3 +616,19 @@ test('loremPicsum() returns loremPicsum url that respects blurred', t => {
         t.true(loremPicsumUrl.split('/?blur').length > 1)
     })
 })
+
+test('mac generators keep their seeded 48-bit defaults', t => {
+    const seeded = new Chance(42)
+    t.is(seeded.mac(), '5f:cb:f3:2e:bb:c7')
+    t.is(seeded.mac_address(), '44:C2:CB:A2:8F:4C')
+})
+
+test('mac generators support 64 bits in each notation', t => {
+    t.regex(chance.mac({ bits: 64, delimiter: '-' }), /^([a-f0-9]{2}-){7}[a-f0-9]{2}$/)
+    t.regex(chance.mac_address({ bits: 64 }), /^([A-F0-9]{2}:){7}[A-F0-9]{2}$/)
+    t.regex(chance.mac_address({ bits: 64, networkVersion: true }), /^([A-F0-9]{4}\.){3}[A-F0-9]{4}$/)
+    t.is(chance.mac_address({ bits: 64, separator: '-' }).split('-').length, 8)
+    t.is(chance.mac_address({ bits: 48, networkVersion: true }).split('.').length, 3)
+    t.throws(() => chance.mac({ bits: 32 }), RangeError)
+    t.throws(() => chance.mac_address({ bits: 128 }), RangeError)
+})
